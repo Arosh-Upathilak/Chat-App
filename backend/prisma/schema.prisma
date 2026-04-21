@@ -1,0 +1,73 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  name      String
+  email     String   @unique
+  password  String
+  image     String?
+
+  friendIds String[] @db.ObjectId
+
+  // Requests
+  sentRequests     Request[] @relation("SentRequests")
+  receivedRequests Request[] @relation("ReceivedRequests")
+
+  // Messages
+  sentMessages     Message[] @relation("Sender")
+  receivedMessages Message[] @relation("Receiver")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Request {
+  id      String @id @default(auto()) @map("_id") @db.ObjectId
+
+  fromId  String @db.ObjectId
+  from    User   @relation("SentRequests", fields: [fromId], references: [id])
+
+  toId    String @db.ObjectId
+  to      User   @relation("ReceivedRequests", fields: [toId], references: [id])
+
+  message String
+  status  Status @default(pending)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Message {
+  id         String @id @default(auto()) @map("_id") @db.ObjectId
+
+  senderId   String @db.ObjectId
+  sender     User   @relation("Sender", fields: [senderId], references: [id])
+
+  receiverId String @db.ObjectId
+  receiver   User   @relation("Receiver", fields: [receiverId], references: [id])
+
+  message    String
+  timeStamp  DateTime @default(now())
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Status {
+  pending
+  accepted
+  rejected
+}
